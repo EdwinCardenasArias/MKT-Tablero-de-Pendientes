@@ -23,8 +23,12 @@ button{cursor:pointer}.pri{background:var(--ac);color:var(--bg);border-color:var
 table{border-collapse:collapse;width:100%;min-width:920px;table-layout:fixed;background:var(--card)}
 th,td{border:1px solid var(--ln);padding:8px;vertical-align:top;text-align:left}
 th:nth-child(1),td:nth-child(1){width:78px}
-th:nth-child(2),td:nth-child(2){width:92px}
+th:nth-child(2),td:nth-child(2){width:106px}
 th{background:var(--ac);color:var(--bg)}
+.row-move{display:inline-flex;gap:3px;margin-top:6px}
+.mv{border:1px solid var(--ln);background:var(--bg);color:var(--mu);border-radius:4px;padding:1px 6px;font-size:11px;line-height:1.3}
+.mv:hover:not(:disabled){color:var(--tx);border-color:var(--ac)}
+.mv:disabled{opacity:.35;cursor:default}
 .t{display:flex;gap:6px;align-items:flex-start;width:100%;border:1px solid var(--ln);border-left:4px solid var(--ac);border-radius:6px;padding:5px 6px;margin-bottom:5px;background:var(--card);cursor:grab}
 .t.p-alta{border-left-color:var(--hi)}
 .t:active{cursor:grabbing}
@@ -156,14 +160,14 @@ const $ = i => document.getElementById(i);
 let brands = [], tasks = [], people = [], edit = null, ready = 0, seeding = false, seedingPeople = false, confirmSeed = false, dragId = null;
 
 const SEED_BRANDS = [
-  { "id": "b_aqp_luzzo", "p": "Aqp", "m": "Luzzo", "o": 1 },
-  { "id": "b_mxm_granda", "p": "Mxm", "m": "Granda", "o": 2 },
-  { "id": "b_holding_mxm", "p": "Holding", "m": "Mxm", "o": 3 },
-  { "id": "b_holding_anden", "p": "Holding", "m": "Anden", "o": 4 },
-  { "id": "b_piu_p36", "p": "Piu", "m": "P36", "o": 5 },
-  { "id": "b_mxm_prada", "p": "Mxm", "m": "Prada", "o": 6 },
-  { "id": "b_aqp_valenciana", "p": "Aqp", "m": "Valenciana", "o": 7 },
-  { "id": "b_piu_qa", "p": "Piu", "m": "QA", "o": 8 }
+  { "id": "b_piu_qa", "p": "Piu", "m": "QA", "o": 1 },
+  { "id": "b_piu_p36", "p": "Piu", "m": "P36", "o": 2 },
+  { "id": "b_aqp_luzzo", "p": "Aqp", "m": "Luzzo", "o": 3 },
+  { "id": "b_mxm_granda", "p": "Mxm", "m": "Granda", "o": 4 },
+  { "id": "b_mxm_prada", "p": "Mxm", "m": "Prada", "o": 5 },
+  { "id": "b_aqp_valenciana", "p": "Aqp", "m": "Valenciana", "o": 6 },
+  { "id": "b_holding_mxm", "p": "Holding", "m": "Mxm", "o": 7 },
+  { "id": "b_holding_anden", "p": "Holding", "m": "Anden", "o": 8 }
 ];
 
 const SEED_TASKS = [
@@ -545,6 +549,19 @@ async function seedIfEmpty(force = false) {
   }
 }
 
+async function moveBrand(index, delta) {
+  const target = index + delta;
+  if (target < 0 || target >= brands.length) return;
+  const copy = [...brands];
+  const [item] = copy.splice(index, 1);
+  copy.splice(target, 0, item);
+  const batch = writeBatch(db);
+  copy.forEach((b, i) => {
+    batch.update(doc(db, "brands", b.id), { o: i + 1 });
+  });
+  await batch.commit();
+}
+
 function renderPeopleInputs() {
   const box = $("peopleInputs");
   box.textContent = "";
@@ -652,10 +669,24 @@ function render() {
     h.append(el("th", P.includes(n) ? n + " (" + open.filter(t => t.who === n).length + ")" : n))
   );
 
-  brands.forEach(b => {
+  brands.forEach((b, idx) => {
     const r = tb.insertRow();
     r.insertCell().textContent = b.p;
-    r.insertCell().append(el("b", b.m));
+    const mc = r.insertCell();
+    mc.append(el("b", b.m));
+    const mvBox = el("div", null, "row-move");
+    const up = el("button", "↑", "mv");
+    up.type = "button";
+    up.title = "Subir fila";
+    up.disabled = idx === 0;
+    up.onclick = () => run(moveBrand(idx, -1));
+    const dn = el("button", "↓", "mv");
+    dn.type = "button";
+    dn.title = "Bajar fila";
+    dn.disabled = idx === brands.length - 1;
+    dn.onclick = () => run(moveBrand(idx, 1));
+    mvBox.append(up, dn);
+    mc.append(mvBox);
     P.forEach(p => {
       const c = r.insertCell();
       c.ondragover = e => {
