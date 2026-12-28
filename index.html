@@ -144,9 +144,9 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 const DEFAULT_PEOPLE = [
-  { id: "p_1", name: "Isma", o: 1 },
-  { id: "p_2", name: "Stratto", o: 2 },
-  { id: "p_3", name: "Steph", o: 3 },
+  { id: "p_1", name: "Isma 🏁", o: 1 },
+  { id: "p_2", name: "Stratto 🍺", o: 2 },
+  { id: "p_3", name: "Steph ⚡", o: 3 },
   { id: "p_4", name: "EC", o: 4 }
 ];
 
@@ -156,42 +156,516 @@ const $ = i => document.getElementById(i);
 let brands = [], tasks = [], people = [], edit = null, ready = 0, seeding = false, seedingPeople = false, confirmSeed = false, dragId = null;
 
 const SEED_BRANDS = [
-  { id: "b_piu_qa", p: "Piu", m: "QA", o: 1 },
-  { id: "b_piu_p36", p: "Piu", m: "P36", o: 2 },
-  { id: "b_aqp_luzzo", p: "Aqp", m: "Luzzo", o: 3 },
-  { id: "b_mxm_granda", p: "Mxm", m: "Granda", o: 4 },
-  { id: "b_mxm_prada", p: "Mxm", m: "Prada", o: 5 },
-  { id: "b_holding_mxm", p: "Holding", m: "Mxm", o: 6 },
-  { id: "b_holding_anden", p: "Holding", m: "Anden", o: 7 }
+  {
+    "id": "b_aqp_luzzo",
+    "p": "Aqp",
+    "m": "Luzzo",
+    "o": 1
+  },
+  {
+    "id": "b_mxm_granda",
+    "p": "Mxm",
+    "m": "Granda",
+    "o": 2
+  },
+  {
+    "id": "b_holding_mxm",
+    "p": "Holding",
+    "m": "Mxm",
+    "o": 3
+  },
+  {
+    "id": "b_holding_anden",
+    "p": "Holding",
+    "m": "Anden",
+    "o": 4
+  },
+  {
+    "id": "b_piu_p36",
+    "p": "Piu",
+    "m": "P36",
+    "o": 5
+  },
+  {
+    "id": "b_mxm_prada",
+    "p": "Mxm",
+    "m": "Prada",
+    "o": 6
+  },
+  {
+    "id": "b_aqp_valenciana",
+    "p": "Aqp",
+    "m": "Valenciana",
+    "o": 7
+  },
+  {
+    "id": "b_piu_qa",
+    "p": "Piu",
+    "m": "QA",
+    "o": 8
+  }
 ];
 
 const SEED_TASKS = [
-  { id: "t_01", br: "b_piu_qa", who: "EC", text: "→ Tarea 1", done: false, prio: "normal", o: 1 },
-  { id: "t_02", br: "b_piu_p36", who: "Isma", text: "→ Fase dos (Plan Piura)", done: false, prio: "normal", o: 2 },
-  { id: "t_03", br: "b_piu_p36", who: "EC", text: "→ Tarea 2", done: false, prio: "normal", o: 3 },
-  { id: "t_04", br: "b_aqp_luzzo", who: "Isma", text: "→ Anuncio Recorrido para pauta", done: false, prio: "normal", o: 4 },
-  { id: "t_05", br: "b_aqp_luzzo", who: "EC", text: "→ Tarea 3", done: false, prio: "normal", o: 5 },
-  { id: "t_06", br: "b_mxm_granda", who: "Isma", text: "→ Activar ubicación en Maps", done: false, prio: "normal", o: 6 },
-  { id: "t_07", br: "b_mxm_granda", who: "Isma", text: "Insumos", done: false, prio: "normal", o: 7 },
-  { id: "t_08", br: "b_mxm_granda", who: "Isma", text: "→ Finales tipologías", done: false, prio: "normal", o: 8 },
-  { id: "t_09", br: "b_mxm_granda", who: "Isma", text: "→ Finales renders", done: false, prio: "normal", o: 9 },
-  { id: "t_10", br: "b_mxm_granda", who: "Isma", text: "Papelería", done: false, prio: "normal", o: 10 },
-  { id: "t_11", br: "b_mxm_granda", who: "Isma", text: "→ Brochure", done: false, prio: "normal", o: 11 },
-  { id: "t_12", br: "b_mxm_granda", who: "Isma", text: "→ Folder", done: false, prio: "normal", o: 12 },
-  { id: "t_13", br: "b_mxm_granda", who: "Isma", text: "→ Tríptico", done: false, prio: "normal", o: 13 },
-  { id: "t_14", br: "b_mxm_granda", who: "Isma", text: "→ Tarjetón", done: false, prio: "normal", o: 14 },
-  { id: "t_15", br: "b_mxm_granda", who: "Isma", text: "Contenido", done: false, prio: "normal", o: 15 },
-  { id: "t_16", br: "b_mxm_granda", who: "Isma", text: "→ Post de expectativa", done: false, prio: "normal", o: 16 },
-  { id: "t_17", br: "b_mxm_granda", who: "Stratto", text: "→ Activar en Sperant", done: false, prio: "normal", o: 17 },
-  { id: "t_18", br: "b_mxm_granda", who: "EC", text: "→ Tarea 4", done: false, prio: "normal", o: 18 },
-  { id: "t_19", br: "b_mxm_prada", who: "Steph", text: "→ Diseño Sala de Atención", done: false, prio: "normal", o: 19 },
-  { id: "t_20", br: "b_mxm_prada", who: "EC", text: "→ Tarea 5", done: false, prio: "normal", o: 20 },
-  { id: "t_21", br: "b_holding_mxm", who: "Isma", text: "→ Plan de contenido Orgánico", done: false, prio: "normal", o: 21 },
-  { id: "t_22", br: "b_holding_mxm", who: "EC", text: "→ Integración Mantra", done: false, prio: "normal", o: 22 },
-  { id: "t_23", br: "b_holding_mxm", who: "EC", text: "→ Tarea 6", done: false, prio: "normal", o: 23 },
-  { id: "t_24", br: "b_holding_anden", who: "Isma", text: "→ Plan de contenido Orgánico", done: false, prio: "normal", o: 24 },
-  { id: "t_25", br: "b_holding_anden", who: "EC", text: "→ Integración Mantra", done: false, prio: "normal", o: 25 },
-  { id: "t_26", br: "b_holding_anden", who: "EC", text: "→ Tarea 7", done: false, prio: "normal", o: 26 }
+  {
+    "id": "t_001",
+    "br": "b_aqp_luzzo",
+    "who": "Isma 🏁",
+    "text": "Anuncio Recorrido para pauta",
+    "done": false,
+    "prio": "alta",
+    "o": 4
+  },
+  {
+    "id": "t_002",
+    "br": "b_mxm_granda",
+    "who": "Isma 🏁",
+    "text": "Activar ubicación en Maps",
+    "done": false,
+    "prio": "normal",
+    "o": 7
+  },
+  {
+    "id": "t_003",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Apertura Sala de Atención [08/01/2026]",
+    "done": false,
+    "prio": "alta",
+    "o": 18
+  },
+  {
+    "id": "t_004",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Compra del Decorado",
+    "done": false,
+    "prio": "normal",
+    "o": 19
+  },
+  {
+    "id": "t_005",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Instalación de letrero para pared",
+    "done": false,
+    "prio": "normal",
+    "o": 20
+  },
+  {
+    "id": "t_006",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Servicios",
+    "done": false,
+    "prio": "normal",
+    "o": 21
+  },
+  {
+    "id": "t_007",
+    "br": "b_holding_mxm",
+    "who": "Isma 🏁",
+    "text": "Grilla de contenido [Dic/Ene]",
+    "done": false,
+    "prio": "normal",
+    "o": 21
+  },
+  {
+    "id": "t_008",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Mudanza",
+    "done": false,
+    "prio": "normal",
+    "o": 22
+  },
+  {
+    "id": "t_009",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Cambio de puertas",
+    "done": false,
+    "prio": "normal",
+    "o": 23
+  },
+  {
+    "id": "t_010",
+    "br": "b_holding_mxm",
+    "who": "EC",
+    "text": "INDECOPI Granda y Prada",
+    "done": false,
+    "prio": "normal",
+    "o": 23
+  },
+  {
+    "id": "t_011",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Apertura Sala de Experiencia [30/01/2027]",
+    "done": false,
+    "prio": "alta",
+    "o": 24
+  },
+  {
+    "id": "t_012",
+    "br": "b_holding_anden",
+    "who": "Isma 🏁",
+    "text": "Grilla de contenido [Dic/Ene]",
+    "done": false,
+    "prio": "normal",
+    "o": 24
+  },
+  {
+    "id": "t_013",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Diseño + Planos",
+    "done": false,
+    "prio": "normal",
+    "o": 25
+  },
+  {
+    "id": "t_014",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Cotizaciones",
+    "done": false,
+    "prio": "normal",
+    "o": 26
+  },
+  {
+    "id": "t_015",
+    "br": "b_holding_anden",
+    "who": "EC",
+    "text": "Consolidado Licencias Panelería",
+    "done": false,
+    "prio": "normal",
+    "o": 26
+  },
+  {
+    "id": "t_016",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Implementación",
+    "done": false,
+    "prio": "normal",
+    "o": 27
+  },
+  {
+    "id": "t_017",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Maqueta",
+    "done": false,
+    "prio": "normal",
+    "o": 28
+  },
+  {
+    "id": "t_018",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Licencia de Funcionamiento",
+    "done": false,
+    "prio": "normal",
+    "o": 29
+  },
+  {
+    "id": "t_019",
+    "br": "b_mxm_granda",
+    "who": "EC",
+    "text": "Planning y PPTO Evento de Lanzamiento",
+    "done": false,
+    "prio": "normal",
+    "o": 30
+  },
+  {
+    "id": "t_020",
+    "br": "b_piu_p36",
+    "who": "Isma 🏁",
+    "text": "[01] Impreso - Diseño Planera",
+    "done": false,
+    "prio": "normal",
+    "o": 1797960073874
+  },
+  {
+    "id": "t_021",
+    "br": "b_holding_mxm",
+    "who": "Steph ⚡",
+    "text": "Integración Mantra",
+    "done": false,
+    "prio": "alta",
+    "o": 1797962563194
+  },
+  {
+    "id": "t_022",
+    "br": "b_holding_anden",
+    "who": "Steph ⚡",
+    "text": "Integración Mantra",
+    "done": false,
+    "prio": "alta",
+    "o": 1797962564976
+  },
+  {
+    "id": "t_023",
+    "br": "b_mxm_prada",
+    "who": "Stratto 🍺",
+    "text": "Diseño Sala de Atención",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962570979
+  },
+  {
+    "id": "t_024",
+    "br": "b_mxm_granda",
+    "who": "Steph ⚡",
+    "text": "Activar Granda en Nexo",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962608883
+  },
+  {
+    "id": "t_025",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[01] Insumos - Finales tipologías",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622771
+  },
+  {
+    "id": "t_026",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[01] Insumos - Finales renders",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622772
+  },
+  {
+    "id": "t_027",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[02] Papelería - Diseño Tarjeta Personal Carlos",
+    "done": false,
+    "prio": "alta",
+    "o": 1797962622773
+  },
+  {
+    "id": "t_028",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[02] Papelería - Diseño Folder",
+    "done": false,
+    "prio": "alta",
+    "o": 1797962622774
+  },
+  {
+    "id": "t_029",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[02] Papelería - Diseño Brochure",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622775
+  },
+  {
+    "id": "t_030",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[02] Papelería - Diseño Tríptico",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622776
+  },
+  {
+    "id": "t_031",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[02] Papelería - Diseño Tarjetón",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622777
+  },
+  {
+    "id": "t_032",
+    "br": "b_mxm_granda",
+    "who": "Stratto 🍺",
+    "text": "[03] Contenido - Posts de expectativa",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962622778
+  },
+  {
+    "id": "t_033",
+    "br": "b_aqp_valenciana",
+    "who": "Isma 🏁",
+    "text": "Video Resumen Entrega (Publicar)",
+    "done": false,
+    "prio": "normal",
+    "o": 1797962989987
+  },
+  {
+    "id": "t_034",
+    "br": "b_aqp_valenciana",
+    "who": "Steph ⚡",
+    "text": "Rendición de Caja Chica",
+    "done": false,
+    "prio": "normal",
+    "o": 1797963028362
+  },
+  {
+    "id": "t_035",
+    "br": "b_holding_mxm",
+    "who": "Isma 🏁",
+    "text": "Informe de RRSS [Dic 2026]",
+    "done": false,
+    "prio": "normal",
+    "o": 1797964682194
+  },
+  {
+    "id": "t_036",
+    "br": "b_holding_anden",
+    "who": "Isma 🏁",
+    "text": "Informe de RRSS [Dic 2026]",
+    "done": false,
+    "prio": "normal",
+    "o": 1797964691895
+  },
+  {
+    "id": "t_037",
+    "br": "b_holding_mxm",
+    "who": "Steph ⚡",
+    "text": "Máximo en Nexo (Cambio de imagen)",
+    "done": false,
+    "prio": "alta",
+    "o": 1797965738958
+  },
+  {
+    "id": "t_038",
+    "br": "b_piu_p36",
+    "who": "Isma 🏁",
+    "text": "[01] Impreso - Diseño Totem",
+    "done": false,
+    "prio": "normal",
+    "o": 1797983917639
+  },
+  {
+    "id": "t_039",
+    "br": "b_piu_p36",
+    "who": "Isma 🏁",
+    "text": "[01] Impreso - Diseño Friso arriba de sala de ventas",
+    "done": false,
+    "prio": "normal",
+    "o": 1797983950439
+  },
+  {
+    "id": "t_040",
+    "br": "b_piu_p36",
+    "who": "Isma 🏁",
+    "text": "[01] Impreso - Flecha de ingreso",
+    "done": false,
+    "prio": "normal",
+    "o": 1797983978079
+  },
+  {
+    "id": "t_041",
+    "br": "b_piu_p36",
+    "who": "Isma 🏁",
+    "text": "[01] Impreso - Vinil Interior",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984001276
+  },
+  {
+    "id": "t_042",
+    "br": "b_piu_p36",
+    "who": "EC",
+    "text": "Maqueta",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984025474
+  },
+  {
+    "id": "t_043",
+    "br": "b_piu_p36",
+    "who": "Steph ⚡",
+    "text": "Experiencia Firma de Minuta",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984075127
+  },
+  {
+    "id": "t_044",
+    "br": "b_piu_p36",
+    "who": "EC",
+    "text": "Pasadizos con Elementos Deteriorados",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984108205
+  },
+  {
+    "id": "t_045",
+    "br": "b_piu_p36",
+    "who": "EC",
+    "text": "Redistribución del Dorm Principal",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984121384
+  },
+  {
+    "id": "t_046",
+    "br": "b_piu_p36",
+    "who": "EC",
+    "text": "Equipar una de las casa de 2 dorm construida",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984134886
+  },
+  {
+    "id": "t_047",
+    "br": "b_piu_p36",
+    "who": "EC",
+    "text": "Mantenimiento de Exteriores (Plan de Julio)",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984152003
+  },
+  {
+    "id": "t_048",
+    "br": "b_piu_qa",
+    "who": "EC",
+    "text": "Plantar 20 árboles",
+    "done": false,
+    "prio": "normal",
+    "o": 1797984174556
+  },
+  {
+    "id": "t_049",
+    "br": "b_holding_mxm",
+    "who": "Steph ⚡",
+    "text": "Adquisición Highsfield [Anual]",
+    "done": false,
+    "prio": "alta",
+    "o": 1797985063171
+  },
+  {
+    "id": "t_050",
+    "br": "b_mxm_granda",
+    "who": "Steph ⚡",
+    "text": "Merchandising",
+    "done": false,
+    "prio": "alta",
+    "o": 1797985537680
+  },
+  {
+    "id": "t_051",
+    "br": "b_aqp_luzzo",
+    "who": "Steph ⚡",
+    "text": "Renovación en Nexo [Vencimiento 31/01/2027]",
+    "done": false,
+    "prio": "normal",
+    "o": 1798036757179
+  }
 ];
 
 const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
@@ -412,7 +886,8 @@ function exportToExcel() {
       const items = visibleTasks
         .filter(t => t.br === b.id && t.who === p)
         .map(t => `${isAlta(t) ? "[ALTA] " : ""}${t.done ? "[HECHA] " : ""}${t.text}`);
-      return `<td style="border:1px solid #cbd5e1;padding:6px;vertical-align:top;white-space:pre-line;">${escHtml(items.join("\n"))}</td>`;
+      return `<td style="border:1px solid #cbd5e1;padding:6px;vertical-align:top;white-space:pre-line;">${escHtml(items.join("
+"))}</td>`;
     }).join("");
     return `<tr>
       <td style="border:1px solid #cbd5e1;padding:6px;vertical-align:top;">${escHtml(b.p)}</td>
@@ -468,7 +943,7 @@ function exportToExcel() {
   </table>
 </body></html>`;
 
-  const blob = new Blob(["\ufeff", html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const blob = new Blob(["﻿", html], { type: "application/vnd.ms-excel;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   const stamp = new Date().toISOString().slice(0, 10);
