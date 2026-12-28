@@ -126,23 +126,21 @@ td.over{outline:2px dashed var(--ac);outline-offset:-3px;background:rgba(50,87,2
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
 import {
   getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, writeBatch
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAOCbA05QkLiPMGoj4EIPrje66jxHDcIe0",
-  authDomain: "mkt-tablero-de-pendientes.firebaseapp.com",
-  projectId: "mkt-tablero-de-pendientes",
-  storageBucket: "mkt-tablero-de-pendientes.firebasestorage.app",
-  messagingSenderId: "161876716864",
-  appId: "1:161876716864:web:823d729c5f4331a1785ea5",
-  measurementId: "G-4MLH2WSKWE"
+  apiKey: "AIzaSyC8oCWamNS-uOOUMVx_FxJHjW6gtQErP_Q",
+  authDomain: "mkt-misiones.firebaseapp.com",
+  projectId: "mkt-misiones",
+  storageBucket: "mkt-misiones.firebasestorage.app",
+  messagingSenderId: "456725011794",
+  appId: "1:456725011794:web:7a95826403b87da8666e8b",
+  measurementId: "G-7JVYSGFTRK"
 };
 
 const app = initializeApp(firebaseConfig);
-isAnalyticsSupported().then(ok => { if (ok) getAnalytics(app); }).catch(() => {});
 const db = getFirestore(app);
 
 const DEFAULT_PEOPLE = [
@@ -155,8 +153,7 @@ const DEFAULT_PEOPLE = [
 const CHART_COLORS = ["#3257d6", "#1f9d55", "#d98a1c", "#d9383a", "#7c3aed", "#0d9488", "#db2777"];
 
 const $ = i => document.getElementById(i);
-let brands = [], tasks = [], people = [], edit = null, ready = 0, seeding = false, seedingPeople = false, confirmSeedTimer = null, dragId = null;
-const seenSnapshots = new Set();
+let brands = [], tasks = [], people = [], edit = null, ready = 0, seeding = false, seedingPeople = false, confirmSeed = false, dragId = null;
 
 const SEED_BRANDS = [
   { id: "b_piu_qa", p: "Piu", m: "QA", o: 1 },
@@ -305,44 +302,6 @@ function makeVerticalBarCard(title, rows) {
   return card;
 }
 
-function makeHorizontalBarCard(title, rows) {
-  const card = el("div", null, "chart-card");
-  card.append(el("h3", title));
-
-  if (!rows.length) {
-    card.append(el("div", "Sin tareas registradas.", "mu"));
-    return card;
-  }
-
-  const maxVal = Math.max(1, ...rows.map(r => r.total));
-  const labelW = 148, barMaxW = 360, rowH = 30, padT = 8, padB = 18;
-  const svgW = labelW + barMaxW + 90;
-  const svgH = padT + padB + rows.length * rowH;
-
-  const bars = rows.map((r, i) => {
-    const y = padT + i * rowH;
-    const doneW = (r.done / maxVal) * barMaxW;
-    const openW = (r.open / maxVal) * barMaxW;
-    const lbl = r.label.length > 22 ? r.label.slice(0, 21) + "…" : r.label;
-    return `
-      <text x="${labelW - 10}" y="${y + 17}" text-anchor="end" fill="var(--tx)" font-size="11.5" font-weight="600">${escHtml(lbl)}</text>
-      <rect x="${labelW}" y="${y + 6}" width="${doneW}" height="16" rx="3" fill="var(--ok)"/>
-      <rect x="${labelW + doneW}" y="${y + 6}" width="${openW}" height="16" rx="3" fill="var(--ac)"/>
-      <text x="${labelW + doneW + openW + 8}" y="${y + 18}" fill="var(--mu)" font-size="11">${r.done}/${r.total} (${r.pct}%)</text>
-    `;
-  }).join("");
-
-  const wrap = el("div", null, "vbar-wrap");
-  wrap.innerHTML = `<svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="min-width:440px;max-height:320px" role="img" aria-label="${escHtml(title)}">${bars}</svg>`;
-
-  const leg = el("div", null, "vbar-legend");
-  leg.innerHTML = `<span class="leg-left"><span class="leg-dot" style="background:var(--ok)"></span>Hechas</span>
-    <span class="leg-left"><span class="leg-dot" style="background:var(--ac)"></span>Pendientes</span>`;
-
-  card.append(wrap, leg);
-  return card;
-}
-
 function renderStats() {
   const body = $("statsBody");
   body.textContent = "";
@@ -353,6 +312,7 @@ function renderStats() {
   const normalOpen = openCount - altaOpen;
   const totalPct = pct(doneCount, total);
 
+  // KPIs
   const kpis = el("div", null, "kpi-grid");
   [
     { v: totalPct + "%", l: "Avance total", c: "ok" },
@@ -366,6 +326,7 @@ function renderStats() {
   });
   body.append(kpis);
 
+  // Fila de donas
   const peopleList = peopleNames();
   const donuts = el("div", null, "charts-grid");
   donuts.append(
@@ -392,6 +353,7 @@ function renderStats() {
   );
   body.append(donuts);
 
+  // Barras verticales por responsable
   const peopleRows = peopleList.map(name => {
     const list = tasks.filter(t => t.who === name);
     const done = list.filter(t => t.done).length;
@@ -402,17 +364,13 @@ function renderStats() {
   vbarCard.style.marginBottom = "14px";
   body.append(vbarCard);
 
+  // Barras horizontales por proyecto / marca
   const brandRows = brands.map(b => {
     const list = tasks.filter(t => t.br === b.id);
     const done = list.filter(t => t.done).length;
-    const open = list.length - done;
     const alta = list.filter(t => isAlta(t) && !t.done).length;
-    return { label: b.p + " · " + b.m, total: list.length, done, open, alta, pct: pct(done, list.length) };
+    return { label: b.p + " · " + b.m, total: list.length, done, alta, pct: pct(done, list.length) };
   }).filter(r => r.total > 0);
-
-  const hbarCard = makeHorizontalBarCard("Tareas por marca / proyecto (Horizontal)", brandRows);
-  hbarCard.style.marginBottom = "14px";
-  body.append(hbarCard);
 
   const brandCard = el("div", null, "chart-card");
   brandCard.append(el("h3", "Avance por proyecto / marca"));
@@ -532,12 +490,10 @@ async function seedPeopleIfEmpty() {
   try {
     const snap = await getDocs(collection(db, "assignees"));
     if (!snap.empty) return;
-    const batch = writeBatch(db);
-    DEFAULT_PEOPLE.forEach(p => {
+    for (const p of DEFAULT_PEOPLE) {
       const { id, ...data } = p;
-      batch.set(doc(db, "assignees", id), data, { merge: true });
-    });
-    await batch.commit();
+      await setDoc(doc(db, "assignees", id), data, { merge: true });
+    }
   } catch (err) {
     console.warn("No se pudo inicializar assignees:", err);
   } finally {
@@ -545,26 +501,21 @@ async function seedPeopleIfEmpty() {
   }
 }
 
-async function seedInitialData() {
+async function seedIfEmpty(force = false) {
   if (seeding) return;
   seeding = true;
   try {
-    const batch = writeBatch(db);
-    SEED_BRANDS.forEach(b => {
+    const snap = await getDocs(collection(db, "brands"));
+    if (!force && !snap.empty) return;
+    for (const b of SEED_BRANDS) {
       const { id, ...data } = b;
-      batch.set(doc(db, "brands", id), data, { merge: true });
-    });
-    SEED_TASKS.forEach(t => {
+      await setDoc(doc(db, "brands", id), data, { merge: true });
+    }
+    for (const t of SEED_TASKS) {
       const { id, ...data } = t;
-      batch.set(doc(db, "tasks", id), data, { merge: true });
-    });
-    const existingPeople = people.length ? people : DEFAULT_PEOPLE;
-    existingPeople.forEach(p => {
-      const { id, ...data } = p;
-      batch.set(doc(db, "assignees", id), data, { merge: true });
-    });
-    await batch.commit();
-    $("res").textContent = "Datos iniciales cargados (sin borrar tareas existentes).";
+      await setDoc(doc(db, "tasks", id), data, { merge: true });
+    }
+    await seedPeopleIfEmpty();
   } catch (err) {
     fail(err);
   } finally {
@@ -792,103 +743,73 @@ function reset() {
   $("cancel").hidden = true;
 }
 
-function saveTask() {
-  const text = $("tx").value.trim();
-  const br = $("br").value;
-  const who = $("who").value;
-  const prio = $("alta").checked ? "alta" : "normal";
-  if (!text || !br || !who) return;
-
-  if (edit) {
-    const id = edit;
-    reset();
-    run(updateDoc(doc(db, "tasks", id), { br, who, text, prio }));
-  } else {
-    const maxO = tasks
-      .filter(t => t.br === br && t.who === who)
-      .reduce((m, t) => Math.max(m, t.o ?? 0), 0);
-    const id = "t_" + uid();
-    reset();
-    run(setDoc(doc(db, "tasks", id), { br, who, text, done: false, prio, o: maxO + 1 }));
-  }
+function save() {
+  const text = $("tx").value.trim(), br = $("br").value, who = $("who").value, prio = $("alta").checked ? "alta" : "normal";
+  if (!text || !br) return;
+  const id = edit || uid();
+  const ref = doc(db, "tasks", id);
+  run(edit ? updateDoc(ref, { text, br, who, prio }) : setDoc(ref, { text, br, who, prio, done: false, o: Date.now() }));
+  reset();
 }
 
-$("add").onclick = saveTask;
-$("tx").onkeydown = e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    saveTask();
-  }
-};
+$("add").onclick = save;
 $("cancel").onclick = reset;
-
-$("addb").onclick = () => {
-  const p = $("np").value.trim();
-  const m = $("nm").value.trim();
-  if (!p || !m) return;
-  const maxO = brands.reduce((mx, b) => Math.max(mx, b.o ?? 0), 0);
-  const id = "b_" + uid();
-  $("np").value = "";
-  $("nm").value = "";
-  run(setDoc(doc(db, "brands", id), { p, m, o: maxO + 1 }));
-};
-
 $("hide").onchange = render;
+$("tx").onkeydown = e => { if (e.key === "Enter") save(); };
+
+$("statsBtn").onclick = openStats;
+$("closeStatsBtn").onclick = closeStats;
+$("statsModal").onclick = e => { if (e.target === $("statsModal")) closeStats(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("statsModal").hidden) closeStats(); });
+
+$("exportBtn").onclick = exportToExcel;
 
 $("editPeopleBtn").onclick = () => {
   renderPeopleInputs();
-  $("peoplePanel").hidden = false;
+  $("peoplePanel").hidden = !$("peoplePanel").hidden;
 };
 $("closePeopleBtn").onclick = () => { $("peoplePanel").hidden = true; };
 $("savePeopleBtn").onclick = () => run(savePeopleNames());
 
-$("exportBtn").onclick = exportToExcel;
-$("statsBtn").onclick = openStats;
-$("closeStatsBtn").onclick = closeStats;
-$("statsModal").onclick = e => { if (e.target === $("statsModal")) closeStats(); };
-window.addEventListener("keydown", e => { if (e.key === "Escape" && !$("statsModal").hidden) closeStats(); });
-
-$("seedBtn").onclick = () => {
-  const btn = $("seedBtn");
-  if (btn.dataset.armed !== "1") {
-    btn.dataset.armed = "1";
-    btn.textContent = "Confirmar carga inicial";
-    clearTimeout(confirmSeedTimer);
-    confirmSeedTimer = setTimeout(() => {
-      delete btn.dataset.armed;
-      btn.textContent = "Cargar datos iniciales";
-    }, 4500);
-    return;
-  }
-  clearTimeout(confirmSeedTimer);
-  delete btn.dataset.armed;
-  btn.textContent = "Cargar datos iniciales";
-  if (!confirm("Se cargarán las filas y tareas base de SEED en Firestore (merge, sin borrar datos en vivo). ¿Continuar?")) return;
-  run(seedInitialData());
+$("addb").onclick = () => {
+  const p = $("np").value.trim(), m = $("nm").value.trim();
+  if (!p || !m) return;
+  run(setDoc(doc(db, "brands", uid()), { p, m, o: Date.now() }));
+  $("np").value = $("nm").value = "";
 };
 
-function markReady(key) {
-  if (!seenSnapshots.has(key)) {
-    seenSnapshots.add(key);
-    ready++;
+$("seedBtn").onclick = async () => {
+  if (!confirmSeed) {
+    confirmSeed = true;
+    $("seedBtn").textContent = "¿Confirmar carga?";
+    setTimeout(() => { confirmSeed = false; $("seedBtn").textContent = "Cargar datos iniciales"; }, 4000);
+    return;
   }
+  confirmSeed = false;
+  $("seedBtn").textContent = "Cargando…";
+  await seedIfEmpty(true);
+  $("seedBtn").textContent = "Cargar datos iniciales";
+};
+
+function watch(name, setter, onEmpty, countReady = true) {
+  let first = true;
+  onSnapshot(collection(db, name), snap => {
+    const items = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+    setter(items);
+    if (first) {
+      first = false;
+      if (countReady) ready++;
+      if (items.length === 0 && onEmpty) onEmpty();
+    }
+    if (!$("peoplePanel").hidden && name === "assignees") renderPeopleInputs();
+    render();
+  }, err => {
+    console.warn("Error en colección " + name + ":", err);
+    if (name !== "assignees") fail(err);
+  });
 }
 
-onSnapshot(collection(db, "brands"), snap => {
-  brands = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
-  markReady("brands");
-  render();
-}, fail);
-
-onSnapshot(collection(db, "tasks"), snap => {
-  tasks = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
-  markReady("tasks");
-  render();
-}, fail);
-
-onSnapshot(collection(db, "assignees"), snap => {
-  people = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
-  if (!people.length) seedPeopleIfEmpty();
-  render();
-}, fail);
+watch("brands", v => { brands = v; }, () => seedIfEmpty(false), true);
+watch("tasks", v => { tasks = v; }, null, true);
+watch("assignees", v => { people = v; }, () => seedPeopleIfEmpty(), false);
 </script></body></html>
