@@ -131,13 +131,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC8oCWamNS-uOOUMVx_FxJHjW6gtQErP_Q",
-  authDomain: "mkt-misiones.firebaseapp.com",
-  projectId: "mkt-misiones",
-  storageBucket: "mkt-misiones.firebasestorage.app",
-  messagingSenderId: "456725011794",
-  appId: "1:456725011794:web:7a95826403b87da8666e8b",
-  measurementId: "G-7JVYSGFTRK"
+  apiKey: "AIzaSyA0CbABGQkLiPMGoj4EIPrje66jxHDcIe0",
+  authDomain: "mkt-tablero-de-pendientes.firebaseapp.com",
+  projectId: "mkt-tablero-de-pendientes",
+  storageBucket: "mkt-tablero-de-pendientes.firebasestorage.app",
+  messagingSenderId: "161876716864",
+  appId: "1:161876716864:web:823d729c5f4331a1785ea5",
+  measurementId: "G-4MLHZWSKNE"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -312,7 +312,6 @@ function renderStats() {
   const normalOpen = openCount - altaOpen;
   const totalPct = pct(doneCount, total);
 
-  // KPIs
   const kpis = el("div", null, "kpi-grid");
   [
     { v: totalPct + "%", l: "Avance total", c: "ok" },
@@ -326,7 +325,6 @@ function renderStats() {
   });
   body.append(kpis);
 
-  // Fila de donas
   const peopleList = peopleNames();
   const donuts = el("div", null, "charts-grid");
   donuts.append(
@@ -353,7 +351,6 @@ function renderStats() {
   );
   body.append(donuts);
 
-  // Barras verticales por responsable
   const peopleRows = peopleList.map(name => {
     const list = tasks.filter(t => t.who === name);
     const done = list.filter(t => t.done).length;
@@ -364,7 +361,6 @@ function renderStats() {
   vbarCard.style.marginBottom = "14px";
   body.append(vbarCard);
 
-  // Barras horizontales por proyecto / marca
   const brandRows = brands.map(b => {
     const list = tasks.filter(t => t.br === b.id);
     const done = list.filter(t => t.done).length;
